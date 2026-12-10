@@ -221,6 +221,39 @@ body.sender-mode footer{display:none!important}
 .vz-share-home{margin:10px 0 0 8px}
 @media(max-width:520px){.vz-welcome-card{padding:25px 20px}.vz-share-home{margin:10px 0 0}}
 
+
+/* VibeZone discovery experience */
+.home-top{padding:34px 0 20px}
+.home-welcome{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap;padding:27px;border:1px solid #ffffff20;border-radius:24px;background:linear-gradient(115deg,#39205b,#211538 62%,#152b4b);box-shadow:0 18px 45px #0003}
+.home-welcome h1{font-size:clamp(30px,5vw,48px);line-height:1.08;margin:8px 0}
+.home-welcome p{color:#d0c3df;margin:0;max-width:600px}
+.home-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 24px}
+.home-stat{padding:16px;border:1px solid #ffffff18;border-radius:17px;background:#ffffff09}
+.home-stat b{display:block;font-size:25px;color:#f0d7ff;margin-bottom:3px}
+.home-stat span{font-size:12px;color:var(--muted)}
+.home-columns{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.8fr);gap:17px;align-items:start}
+.feed-compose textarea{min-height:105px;margin:10px 0}
+.feed-compose-footer{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.feed-item{padding:18px;border:1px solid #ffffff1c;border-radius:17px;background:linear-gradient(145deg,#26183e,#171024);margin:12px 0}
+.feed-item-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.feed-avatar{width:38px;height:38px;display:grid;place-items:center;border-radius:13px;background:#ffffff12;font-size:21px;overflow:hidden}
+.feed-avatar img{width:100%;height:100%;object-fit:cover}
+.feed-item p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 12px;line-height:1.6}
+.feed-tag{display:inline-flex;padding:5px 9px;border-radius:999px;background:#a15cff25;color:#e4caff;font-size:11px;font-weight:bold}
+.feed-empty{padding:25px;text-align:center;border:1px dashed #ffffff2b;border-radius:17px;color:var(--muted)}
+.prompt-card{padding:19px;border-radius:19px;border:1px solid #ffffff20;background:linear-gradient(145deg,#33204d,#1a1737)}
+.prompt-card .prompt-question{font-size:20px;font-weight:800;line-height:1.4;margin:12px 0}
+.prompt-actions{display:flex;gap:8px;flex-wrap:wrap}
+.prompt-actions button{flex:1;min-width:110px}
+.home-side-stack{display:grid;gap:14px}
+.quick-link{display:flex;align-items:center;gap:12px;padding:13px;border-radius:14px;background:#ffffff08;border:1px solid #ffffff14;color:white;text-align:left;width:100%}
+.quick-link:hover{border-color:#a15cff80;background:#a15cff18}
+.quick-link .quick-icon{font-size:25px}
+.quick-link small{display:block;color:var(--muted);margin-top:3px}
+.feed-status{min-height:20px;color:#e2c4ff;font-size:12px;margin-top:8px}
+@media(max-width:760px){.home-columns{grid-template-columns:1fr}.home-stats{gap:8px}.home-stat{padding:12px}.home-stat b{font-size:21px}}
+@media(max-width:440px){.home-welcome{padding:20px}.home-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.home-stat span{font-size:10px}}
+
 </style>
 </head>
 
@@ -249,6 +282,7 @@ body.sender-mode footer{display:none!important}
 <header>
  <div class="logo" role="button" tabindex="0" onclick="showScreen('home')" onkeydown="if(event.key==='Enter'||event.key===' '){showScreen('home')}">Vibe<span>Zone</span> ✦</div>
  <nav aria-label="Main navigation">
+  <button type="button" data-screen-link="home" onclick="showScreen('home')">✨ Discover</button>
   <button type="button" data-screen-link="messages" onclick="showScreen('messages')">💌 Messages</button>
   <button type="button" data-screen-link="games" onclick="showScreen('games')">🎮 Games</button>
   <button type="button" data-screen-link="challenges" onclick="showScreen('challenges')">🔥 Challenges</button>
@@ -259,12 +293,70 @@ body.sender-mode footer{display:none!important}
 
 <main class="container">
 
-<section class="hero screen-section" data-screen="home" id="home">
- <div class="eyebrow">YOUR ONLINE HANGOUT STARTS HERE</div>
- <h1>Your world.<br><span class="gradient">Your vibe.</span></h1>
- <p>Play games, test your brain, discover your personality and take on daily challenges. Bring your squad and make every visit count.</p>
- <button class="btn pulse" onclick="go('games')">🎮 Explore games</button>
- <button class="btn secondary vz-share-home" onclick="shareSite()">Invite friends ↗</button>
+<section class="screen-section active" data-screen="home" id="home">
+ <div class="home-top">
+  <div class="home-welcome">
+   <div>
+    <div class="eyebrow">YOUR WORLD. YOUR VIBE.</div>
+    <h1>What's the vibe<br><span class="gradient">today?</span></h1>
+    <p>Discover what people are talking about, drop your take, answer the daily question and find your next challenge.</p>
+   </div>
+   <div style="display:flex;gap:9px;flex-wrap:wrap">
+    <button class="btn" onclick="document.getElementById('feedComposer').scrollIntoView({behavior:'smooth',block:'center'});document.getElementById('vibePostText').focus()">＋ Share a vibe</button>
+    <button class="btn secondary" onclick="shareSite()">Invite friends ↗</button>
+   </div>
+  </div>
+  <div class="home-stats">
+   <div class="home-stat"><b id="homePoints">0 ✦</b><span>Your points</span></div>
+   <div class="home-stat"><b id="homeGames">14</b><span>Games to explore</span></div>
+   <div class="home-stat"><b id="homeStreak">Today</b><span>Your daily check-in</span></div>
+  </div>
+ </div>
+
+ <div class="home-columns">
+  <div>
+   <div class="heading">
+    <div><h2>⚡ The Vibe Feed</h2><p>Fresh thoughts and questions from the community.</p></div>
+   </div>
+   <div class="panel feed-compose" id="feedComposer">
+    <div class="feed-item-top">
+     <div class="feed-avatar" id="feedMyAvatar">😎</div>
+     <div><b id="feedMyName">Guest Player</b><div class="small">Share something worth talking about.</div></div>
+    </div>
+    <textarea id="vibePostText" maxlength="280" placeholder="What's on your mind? Drop a hot take, ask a question or start a conversation..."></textarea>
+    <div class="feed-compose-footer">
+     <span class="small"><span id="vibePostCount">0</span>/280 · Keep it respectful.</span>
+     <button class="btn" id="publishVibePostButton" onclick="publishVibePost()">Post to the feed ✦</button>
+    </div>
+    <div id="vibeFeedStatus" class="feed-status" aria-live="polite"></div>
+   </div>
+   <div id="vibeFeedList" aria-live="polite">
+    <div class="feed-empty">Connecting to the VibeZone community...</div>
+   </div>
+  </div>
+
+  <aside class="home-side-stack">
+   <div class="prompt-card">
+    <div class="eyebrow">💬 DAILY VIBE CHECK</div>
+    <div class="prompt-question" id="dailyVibeQuestion">What's one thing that instantly improves your day?</div>
+    <p class="small">Answer it in the feed and see what everyone else thinks.</p>
+    <button class="btn" style="width:100%" onclick="answerDailyVibe()">Answer the question</button>
+   </div>
+   <div class="panel">
+    <h3>🚀 Jump into something</h3>
+    <div style="display:grid;gap:9px;margin-top:13px">
+     <button class="quick-link" onclick="showScreen('games')"><span class="quick-icon">🎮</span><span><b>Play a game</b><small>Quick rounds, brain teasers and more</small></span></button>
+     <button class="quick-link" onclick="showScreen('challenges')"><span class="quick-icon">🔥</span><span><b>Daily challenges</b><small>Try today's mission</small></span></button>
+     <button class="quick-link" onclick="showScreen('messages')"><span class="quick-icon">💌</span><span><b>Check your messages</b><small>See what's waiting in your inbox</small></span></button>
+     <button class="quick-link" onclick="showScreen('leaderboard')"><span class="quick-icon">🏆</span><span><b>Leaderboard</b><small>See who's climbing the ranks</small></span></button>
+    </div>
+   </div>
+   <div class="panel">
+    <h3>🌟 Today's reminder</h3>
+    <p class="muted">A good community is made by the people in it. Share something kind, funny, useful or interesting.</p>
+   </div>
+  </aside>
+ </div>
  <div class="ad">ADVERTISEMENT · AD SPACE</div>
 </section>
 
@@ -520,6 +612,7 @@ function safe(s){
 }
 
 function updateProfile(){
+ updateHomeDashboard();
  $('nameView').textContent=profile.name;
  $('avatarView').textContent=profile.avatar;
  if(profile.photoData){
@@ -1560,6 +1653,37 @@ function hideVibeLoading(){
  }catch(e){}
 }
 
+
+// Keep the discovery dashboard in sync with the existing local profile and points.
+function updateHomeDashboard(){
+ const homePoints=$('homePoints');
+ const homeName=$('feedMyName');
+ const homeAvatar=$('feedMyAvatar');
+ if(homePoints)homePoints.textContent=(Number(points)||0)+' ✦';
+ if(homeName)homeName.textContent=profile.name||'Guest Player';
+ if(homeAvatar){
+  if(profile.photoData)homeAvatar.innerHTML='<img src="'+safe(profile.photoData)+'" alt="">';
+  else homeAvatar.textContent=profile.avatar||'😎';
+ }
+ const streak=$('homeStreak');
+ if(streak)streak.textContent=dailyDone===new Date().toISOString().slice(0,10)?'Done ✓':'Today';
+}
+function answerDailyVibe(){
+ const question=$('dailyVibeQuestion')?.textContent||'What is your vibe today?';
+ const field=$('vibePostText');
+ if(field){
+  field.value=question+'\\n';
+  field.dispatchEvent(new Event('input'));
+  field.focus();
+  field.scrollIntoView({behavior:'smooth',block:'center'});
+ }
+}
+document.addEventListener('DOMContentLoaded',()=>{
+ const field=$('vibePostText');
+ const count=$('vibePostCount');
+ if(field&&count)field.addEventListener('input',()=>count.textContent=field.value.length);
+});
+
 updateProfile();
 updatePendingPoints();
 loadDaily();
@@ -1614,8 +1738,80 @@ const auth=getAuth(app);
 const db=getFirestore(app);
 
 let currentUID=null;
+
 let inboxUnsubscribe=null;
 let leaderboardUnsubscribe=null;
+let vibeFeedUnsubscribe=null;
+let vibeFeedStarted=false;
+
+function renderVibeFeed(snapshot){
+ const container=document.getElementById('vibeFeedList');
+ if(!container)return;
+ if(snapshot.empty){
+  container.innerHTML='<div class="feed-empty"><div style="font-size:32px;margin-bottom:8px">🌱</div><b>The feed is waiting for its first vibe.</b><p>Start the conversation. Share a question, a funny thought or a hot take.</p></div>';
+  return;
+ }
+ container.innerHTML=snapshot.docs.map(item=>{
+  const data=item.data();
+  const nickname=escapeHTML(data.nickname||'Guest Player');
+  const avatar=escapeHTML(data.avatar||'😎');
+  const body=escapeHTML(data.text||'');
+  let date='Recently';
+  if(data.createdAt?.toDate)date=data.createdAt.toDate().toLocaleString();
+  const tag=data.kind==='question'?'COMMUNITY QUESTION':'VIBE DROP';
+  return `<article class="feed-item">
+   <div class="feed-item-top">
+    <div class="feed-avatar">${avatar}</div>
+    <div style="min-width:0;flex:1"><b>${nickname}</b><div class="small">${escapeHTML(date)}</div></div>
+    <span class="feed-tag">${tag}</span>
+   </div>
+   <p>${body}</p>
+  </article>`;
+ }).join('');
+}
+
+function listenToVibeFeed(){
+ if(vibeFeedUnsubscribe)vibeFeedUnsubscribe();
+ const feedQuery=query(collection(db,'vibePosts'),orderBy('createdAt','desc'),limit(40));
+ vibeFeedUnsubscribe=onSnapshot(feedQuery,renderVibeFeed,error=>{
+  console.error('Vibe feed listener failed:',error);
+  const container=document.getElementById('vibeFeedList');
+  if(container)container.innerHTML='<div class="feed-empty">The community feed could not load. '+escapeHTML(errorText(error))+'</div>';
+ });
+}
+
+window.publishVibePost=async function(){
+ const field=document.getElementById('vibePostText');
+ const button=document.getElementById('publishVibePostButton');
+ const status=document.getElementById('vibeFeedStatus');
+ const text=String(field?.value||'').trim();
+ if(!currentUID){if(status)status.textContent='Your account is still connecting. Try again in a moment.';return;}
+ if(text.length<3){if(status)status.textContent='Write a little more before posting.';return;}
+ if(text.length>280){if(status)status.textContent='Keep your post under 280 characters.';return;}
+ const profile=window.vzGetPublicProfile();
+ if(button)button.disabled=true;
+ if(status)status.textContent='Posting your vibe...';
+ try{
+  await addDoc(collection(db,'vibePosts'),{
+   authorUid:currentUID,
+   nickname:profile.nickname,
+   avatar:profile.avatar,
+   text:text,
+   kind:'post',
+   createdAt:serverTimestamp()
+  });
+  field.value='';
+  const count=document.getElementById('vibePostCount');
+  if(count)count.textContent='0';
+  if(status)status.textContent='Your vibe is live on the community feed. ✨';
+ }catch(error){
+  console.error('Vibe post failed:',error);
+  if(status)status.textContent='Could not publish: '+errorText(error);
+ }finally{
+  if(button)button.disabled=false;
+ }
+};
+
 
 // Used by the Firebase module to read the current browser profile and score.
 window.vzGetPublicProfile=function(){
@@ -2119,6 +2315,7 @@ async function startVibeZoneOnline(){
   setStatus('inboxLinkStatus','Your personal link is ready! Share it with your friends. 💖');
 
   await window.vzSyncOnline();
+  listenToVibeFeed();
 
   const leaderboardQuery=query(
    collection(db,'leaderboard'),
@@ -2184,5 +2381,6 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./vibezone-sw.js').catch(error=>console.warn('Service worker registration failed:',error)));
 }
 </script>
-\n</body>
+
+</body>
 </html>
