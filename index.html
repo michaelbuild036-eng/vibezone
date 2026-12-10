@@ -251,6 +251,27 @@ body.sender-mode footer{display:none!important}
 .quick-link .quick-icon{font-size:25px}
 .quick-link small{display:block;color:var(--muted);margin-top:3px}
 .feed-status{min-height:20px;color:#e2c4ff;font-size:12px;margin-top:8px}
+
+/* Daily Vibe Battles */
+.battle-card{padding:19px;border-radius:20px;border:1px solid #ffffff24;background:linear-gradient(145deg,#382052,#1b1535 72%,#172d4b);box-shadow:0 15px 36px #0003;overflow:hidden;position:relative}
+.battle-card:before{content:"";position:absolute;width:150px;height:150px;right:-75px;top:-80px;border-radius:50%;background:linear-gradient(135deg,#ff4fa333,#42caff22);pointer-events:none}
+.battle-top{display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative}
+.battle-live{font-size:10px;font-weight:900;letter-spacing:1px;color:#ffd2eb;background:#ff4fa322;border:1px solid #ff4fa344;padding:6px 9px;border-radius:999px}
+.battle-question{font-size:20px;line-height:1.35;font-weight:900;margin:14px 0 7px;position:relative}
+.battle-subtitle{font-size:12px;color:#c9bddb;margin:0 0 14px}
+.battle-options{display:grid;grid-template-columns:1fr 1fr;gap:9px;position:relative}
+.battle-option{min-height:66px;padding:12px;border-radius:14px;text-align:left;color:#fff;font-weight:800;border:1px solid #ffffff25;background:#ffffff0c;transition:.18s}
+.battle-option:first-child{background:linear-gradient(135deg,#a15cff35,#a15cff12)}
+.battle-option:last-child{background:linear-gradient(135deg,#ff4fa335,#ff4fa312)}
+.battle-option:hover{transform:translateY(-2px);border-color:#e2c4ff}
+.battle-option:disabled{opacity:.6;cursor:wait;transform:none}
+.battle-results{display:grid;gap:12px;position:relative}
+.battle-result-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:800;margin-bottom:6px}
+.battle-track{height:11px;border-radius:999px;background:#ffffff18;overflow:hidden}
+.battle-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#a15cff,#42caff);transition:width .35s ease}
+.battle-result-row:nth-child(2) .battle-fill{background:linear-gradient(90deg,#ff4fa3,#ffad69)}
+.battle-foot{font-size:11px;color:#c9bddb;margin-top:13px;min-height:17px;position:relative}
+@media(max-width:440px){.battle-options{grid-template-columns:1fr}.battle-option{min-height:54px}}
 @media(max-width:760px){.home-columns{grid-template-columns:1fr}.home-stats{gap:8px}.home-stat{padding:12px}.home-stat b{font-size:21px}}
 @media(max-width:440px){.home-welcome{padding:20px}.home-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.home-stat span{font-size:10px}}
 
@@ -336,6 +357,12 @@ body.sender-mode footer{display:none!important}
   </div>
 
   <aside class="home-side-stack">
+   <div class="battle-card" id="vibeBattleCard" aria-live="polite">
+    <div class="battle-top"><div class="eyebrow">⚔️ DAILY VIBE BATTLE</div><span class="battle-live">LIVE</span></div>
+    <div class="battle-question">Loading today's battle...</div>
+    <p class="battle-subtitle">Pick a side and see where the community stands.</p>
+    <div class="battle-foot">Connecting to the community votes...</div>
+   </div>
    <div class="prompt-card">
     <div class="eyebrow">💬 DAILY VIBE CHECK</div>
     <div class="prompt-question" id="dailyVibeQuestion">What's one thing that instantly improves your day?</div>
@@ -1720,6 +1747,8 @@ import {
  onSnapshot,
  serverTimestamp,
  addDoc,
+ getDoc,
+ writeBatch,
  getDocs,
  deleteDoc
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
@@ -1779,6 +1808,129 @@ function listenToVibeFeed(){
   if(container)container.innerHTML='<div class="feed-empty">The community feed could not load. '+escapeHTML(errorText(error))+'</div>';
  });
 }
+
+const dailyBattleQuestions=[
+ {question:'Would you rather be famous online or secretly successful?',a:'Famous online ✨',b:'Secretly successful 💼'},
+ {question:'Which makes a better weekend?',a:'Going out with friends 🎉',b:'Staying in and relaxing 🛋️'},
+ {question:'What matters more in a friendship?',a:'Always telling the truth 💬',b:'Always having your back 🫶'},
+ {question:'Pick your ultimate superpower.',a:'Read minds 🧠',b:'Teleport anywhere 🌍'},
+ {question:'Which would you choose for a whole year?',a:'Free food 🍕',b:'Free travel ✈️'},
+ {question:'What is the better way to spend a free afternoon?',a:'Gaming with friends 🎮',b:'Exploring somewhere new 🗺️'},
+ {question:'Which is harder to live without?',a:'Music 🎧',b:'Your phone 📱'},
+ {question:'Would you rather have...',a:'A perfect memory 🧠',b:'A creative imagination 🎨'},
+ {question:'Which deserves more respect?',a:'Quiet confidence 😌',b:'Big ambition 🚀'},
+ {question:'Choose your ideal super-chill day.',a:'Beach and sunshine 🌊',b:'Rain and movies 🌧️'}
+];
+
+let currentBattleId='';
+let currentBattle=null;
+let battleCounts={a:0,b:0};
+let myBattleVote=null;
+let battleVoteChecked=false;
+let battleVoteBusy=false;
+let battleUnsubscribe=null;
+
+function getDailyBattle(){
+ const now=new Date();
+ const year=now.getFullYear();
+ const month=String(now.getMonth()+1).padStart(2,'0');
+ const day=String(now.getDate()).padStart(2,'0');
+ const dateKey=year+'-'+month+'-'+day;
+ const dayNumber=Math.floor(Date.UTC(year,now.getMonth(),now.getDate())/86400000);
+ return {id:'daily_'+dateKey,dateKey,...dailyBattleQuestions[((dayNumber%dailyBattleQuestions.length)+dailyBattleQuestions.length)%dailyBattleQuestions.length]};
+}
+
+function renderVibeBattle(){
+ const card=document.getElementById('vibeBattleCard');
+ if(!card||!currentBattle)return;
+ const total=battleCounts.a+battleCounts.b;
+ const aPercent=total?Math.round(battleCounts.a/total*100):0;
+ const bPercent=total?100-aPercent:0;
+ const question=escapeHTML(currentBattle.question);
+ const optionA=escapeHTML(currentBattle.a);
+ const optionB=escapeHTML(currentBattle.b);
+ let content='';
+ if(!battleVoteChecked){
+  content='<div class="battle-foot">Checking your vote...</div>';
+ }else if(myBattleVote){
+  content=`<div class="battle-results">
+   <div class="battle-result-row"><div class="battle-result-head"><span>${optionA}</span><span>${aPercent}%</span></div><div class="battle-track"><div class="battle-fill" style="width:${aPercent}%"></div></div></div>
+   <div class="battle-result-row"><div class="battle-result-head"><span>${optionB}</span><span>${bPercent}%</span></div><div class="battle-track"><div class="battle-fill" style="width:${bPercent}%"></div></div></div>
+  </div><div class="battle-foot">${total} ${total===1?'vote':'votes'} · Your pick: ${myBattleVote==='a'?optionA:optionB}</div>`;
+ }else{
+  content=`<div class="battle-options">
+   <button class="battle-option" onclick="voteVibeBattle('a')" ${battleVoteBusy?'disabled':''}>${optionA}</button>
+   <button class="battle-option" onclick="voteVibeBattle('b')" ${battleVoteBusy?'disabled':''}>${optionB}</button>
+  </div><div class="battle-foot">${total} ${total===1?'vote':'votes'} so far · Vote to reveal the results.</div>`;
+ }
+ card.innerHTML=`<div class="battle-top"><div class="eyebrow">⚔️ DAILY VIBE BATTLE</div><span class="battle-live">LIVE</span></div>
+  <div class="battle-question">${question}</div>
+  <p class="battle-subtitle">Pick a side and see where the community stands.</p>${content}`;
+}
+
+async function listenToVibeBattles(){
+ currentBattle=getDailyBattle();
+ currentBattleId=currentBattle.id;
+ myBattleVote=null;
+ battleVoteChecked=false;
+ battleCounts={a:0,b:0};
+ renderVibeBattle();
+ try{
+  const receiptRef=doc(db,'vibeBattles',currentBattleId,'voters',currentUID);
+  const receipt=await getDoc(receiptRef);
+  if(receipt.exists()){
+   const savedChoice=receipt.data().choice;
+   if(savedChoice==='a'||savedChoice==='b')myBattleVote=savedChoice;
+  }
+  battleVoteChecked=true;
+  renderVibeBattle();
+  if(battleUnsubscribe)battleUnsubscribe();
+  battleUnsubscribe=onSnapshot(collection(db,'vibeBattles',currentBattleId,'votes'),snapshot=>{
+   battleCounts={a:0,b:0};
+   snapshot.forEach(voteDoc=>{
+    const choice=voteDoc.data().choice;
+    if(choice==='a'||choice==='b')battleCounts[choice]++;
+   });
+   renderVibeBattle();
+  },error=>{
+   console.error('Vibe Battle results listener failed:',error);
+   const card=document.getElementById('vibeBattleCard');
+   if(card){const foot=card.querySelector('.battle-foot');if(foot)foot.textContent='Live results unavailable: '+errorText(error);}
+  });
+ }catch(error){
+  console.error('Vibe Battle setup failed:',error);
+  const card=document.getElementById('vibeBattleCard');
+  if(card)card.innerHTML='<div class="eyebrow">⚔️ DAILY VIBE BATTLE</div><div class="battle-question">'+escapeHTML(currentBattle.question)+'</div><div class="battle-foot">Could not load this battle: '+escapeHTML(errorText(error))+'</div>';
+ }
+}
+
+window.voteVibeBattle=async function(choice){
+ if((choice!=='a'&&choice!=='b')||!currentUID||!currentBattleId||battleVoteBusy||!battleVoteChecked)return;
+ battleVoteBusy=true;
+ renderVibeBattle();
+ try{
+  const receiptRef=doc(db,'vibeBattles',currentBattleId,'voters',currentUID);
+  const existingReceipt=await getDoc(receiptRef);
+  if(existingReceipt.exists()){
+   const savedChoice=existingReceipt.data().choice;
+   if(savedChoice==='a'||savedChoice==='b')myBattleVote=savedChoice;
+   return;
+  }
+  const voteRef=doc(collection(db,'vibeBattles',currentBattleId,'votes'));
+  const batch=writeBatch(db);
+  batch.set(voteRef,{choice,createdAt:serverTimestamp()});
+  batch.set(receiptRef,{voteId:voteRef.id,choice,createdAt:serverTimestamp()});
+  await batch.commit();
+  myBattleVote=choice;
+ }catch(error){
+  console.error('Vibe Battle vote failed:',error);
+  const card=document.getElementById('vibeBattleCard');
+  if(card){const foot=card.querySelector('.battle-foot');if(foot)foot.textContent='Your vote could not be saved: '+errorText(error);}
+ }finally{
+  battleVoteBusy=false;
+  renderVibeBattle();
+ }
+};
 
 window.publishVibePost=async function(){
  const field=document.getElementById('vibePostText');
@@ -2316,6 +2468,7 @@ async function startVibeZoneOnline(){
 
   await window.vzSyncOnline();
   listenToVibeFeed();
+  listenToVibeBattles();
 
   const leaderboardQuery=query(
    collection(db,'leaderboard'),
