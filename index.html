@@ -252,6 +252,19 @@ body.sender-mode footer{display:none!important}
 .quick-link small{display:block;color:var(--muted);margin-top:3px}
 .feed-status{min-height:20px;color:#e2c4ff;font-size:12px;margin-top:8px}
 
+/* Daily check-in streak */
+.checkin-card{padding:19px;border-radius:20px;border:1px solid #ffffff24;background:linear-gradient(145deg,#44204d,#211632 70%,#34204b);box-shadow:0 15px 36px #0002}
+.checkin-top{display:flex;align-items:center;justify-content:space-between}
+.checkin-flame{display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:#ff9b3826;color:#ffc078;font-size:20px}
+.checkin-count{display:flex;align-items:baseline;gap:9px;margin:12px 0 3px}
+.checkin-count span{font-size:42px;font-weight:950;line-height:1;color:#ffd18b}
+.checkin-count small{font-size:13px;color:#e5d5e9}
+.checkin-card p{font-size:13px;color:#d3c4dc;margin:8px 0 14px;min-height:18px}
+.checkin-card .btn{width:100%}
+.checkin-card .btn:disabled{opacity:.7;cursor:default}
+.checkin-milestones{font-size:11px;color:#f0c9ff;margin-top:12px;text-align:center}
+.checkin-note{font-size:10px;color:#a99bb7;text-align:center;margin-top:7px}
+
 /* Daily Vibe Battles */
 .battle-card{padding:19px;border-radius:20px;border:1px solid #ffffff24;background:linear-gradient(145deg,#382052,#1b1535 72%,#172d4b);box-shadow:0 15px 36px #0003;overflow:hidden;position:relative}
 .battle-card:before{content:"";position:absolute;width:150px;height:150px;right:-75px;top:-80px;border-radius:50%;background:linear-gradient(135deg,#ff4fa333,#42caff22);pointer-events:none}
@@ -368,6 +381,14 @@ body.sender-mode footer{display:none!important}
     <div class="prompt-question" id="dailyVibeQuestion">What's one thing that instantly improves your day?</div>
     <p class="small">Answer it in the feed and see what everyone else thinks.</p>
     <button class="btn" style="width:100%" onclick="answerDailyVibe()">Answer the question</button>
+   </div>
+   <div class="checkin-card" id="dailyCheckinCard">
+    <div class="checkin-top"><span class="eyebrow">🔥 YOUR VIBE STREAK</span><span class="checkin-flame">✦</span></div>
+    <div class="checkin-count"><span id="checkinStreakCount">0</span><small>day streak</small></div>
+    <p id="checkinMessage">Show up today and keep your streak alive.</p>
+    <button class="btn" id="checkinButton" onclick="claimDailyCheckin()">Check in today ✦</button>
+    <div class="checkin-milestones" id="checkinMilestones">Next milestone: 3 days</div>
+    <div class="checkin-note">Your streak is saved on this browser.</div>
    </div>
    <div class="panel">
     <h3>🚀 Jump into something</h3>
@@ -1681,6 +1702,54 @@ function hideVibeLoading(){
 }
 
 
+
+// Daily check-in streak. This is intentionally browser-local; it does not alter leaderboard points.
+function localDateKey(date=new Date()){
+ const y=date.getFullYear();
+ const m=String(date.getMonth()+1).padStart(2,'0');
+ const d=String(date.getDate()).padStart(2,'0');
+ return `${y}-${m}-${d}`;
+}
+function dateKeyBefore(date=new Date()){
+ const previous=new Date(date.getFullYear(),date.getMonth(),date.getDate()-1);
+ return localDateKey(previous);
+}
+function refreshDailyCheckin(){
+ const last=String(read('vz_checkin_date',''));
+ let streak=Math.max(0,Math.floor(Number(read('vz_checkin_streak',0))||0));
+ const today=localDateKey();
+ const yesterday=dateKeyBefore();
+ if(last!==today&&last!==yesterday)streak=0;
+ const count=$('checkinStreakCount');
+ const message=$('checkinMessage');
+ const button=$('checkinButton');
+ const milestones=$('checkinMilestones');
+ if(count)count.textContent=streak;
+ if(last===today){
+  if(message)message.textContent='You checked in today. Come back tomorrow to keep it going!';
+  if(button){button.disabled=true;button.textContent='Checked in today ✓';}
+ }else{
+  if(message)message.textContent=streak>0?'One more check-in keeps your streak alive.':'Start a fresh streak today. You’ve got this!';
+  if(button){button.disabled=false;button.textContent='Check in today ✦';}
+ }
+ const next=[3,7,14,30].find(target=>streak<target)||null;
+ if(milestones)milestones.textContent=next?`${streak}/${next} days · Next milestone: ${next} days`:'30-day milestone reached ✨';
+ const homeStreak=$('homeStreak');
+ if(homeStreak)homeStreak.textContent=last===today?`${streak} day${streak===1?'':'s'} ✓`:`${streak} day${streak===1?'':'s'} streak`;
+}
+window.claimDailyCheckin=function(){
+ const today=localDateKey();
+ const last=String(read('vz_checkin_date',''));
+ if(last===today){refreshDailyCheckin();return;}
+ let streak=Math.max(0,Math.floor(Number(read('vz_checkin_streak',0))||0));
+ streak=last===dateKeyBefore()?streak+1:1;
+ save('vz_checkin_date',today);
+ save('vz_checkin_streak',streak);
+ refreshDailyCheckin();
+ const message=$('checkinMessage');
+ if(message)message.textContent=streak===3?'Three days in a row! Your streak is heating up 🔥':streak===7?'A whole week! You’re building a habit ✨':streak>=14?'Amazing consistency. Keep your vibe alive 💜':'Nice! You showed up today. See you tomorrow 💜';
+};
+
 // Keep the discovery dashboard in sync with the existing local profile and points.
 function updateHomeDashboard(){
  const homePoints=$('homePoints');
@@ -1692,8 +1761,7 @@ function updateHomeDashboard(){
   if(profile.photoData)homeAvatar.innerHTML='<img src="'+safe(profile.photoData)+'" alt="">';
   else homeAvatar.textContent=profile.avatar||'😎';
  }
- const streak=$('homeStreak');
- if(streak)streak.textContent=dailyDone===new Date().toISOString().slice(0,10)?'Done ✓':'Today';
+ refreshDailyCheckin();
 }
 function answerDailyVibe(){
  const question=$('dailyVibeQuestion')?.textContent||'What is your vibe today?';
@@ -1713,6 +1781,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 updateProfile();
 updatePendingPoints();
+refreshDailyCheckin();
 loadDaily();
 showScreen('home');
 
