@@ -300,6 +300,7 @@ body.sender-mode footer{display:none!important}
   <div class="muted">Getting your good vibes ready...</div>
  </div>
 </div>
+<div id="vzOfflineStatus" role="status" aria-live="polite" style="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9997;display:none;max-width:calc(100% - 28px);padding:10px 15px;border:1px solid #ffffff30;border-radius:999px;background:#211532f2;color:#f4eaff;font-size:12px;font-weight:bold;box-shadow:0 8px 25px #0006;text-align:center"></div>
 <div id="vzWelcome" role="dialog" aria-modal="true" aria-labelledby="vzWelcomeTitle">
  <div class="vz-welcome-card">
   <div class="vz-welcome-art">💜 🎮 ✨</div>
@@ -2597,6 +2598,26 @@ window.addEventListener('unhandledrejection',event=>console.error('VibeZone unha
 startVibeZoneOnline();
 </script>
 
+
+<script>
+(function(){
+ const badge=document.getElementById('vzOfflineStatus');
+ let hideTimer=null;
+ function showNetworkState(){
+  if(!badge)return;
+  const online=navigator.onLine;
+  badge.textContent=online
+   ? '🟢 Back online · Online features can reconnect'
+   : '📴 Offline mode · Your games and saved points still work';
+  badge.style.display='block';
+  if(hideTimer)clearTimeout(hideTimer);
+  if(online)hideTimer=setTimeout(()=>{badge.style.display='none'},4200);
+ }
+ window.addEventListener('offline',showNetworkState);
+ window.addEventListener('online',showNetworkState);
+ if(!navigator.onLine)showNetworkState();
+})();
+</script>
 
 <script>
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
